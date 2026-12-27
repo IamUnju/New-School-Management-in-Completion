@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${r.title}">Report</title>
+    <style>
+        @page { size: A4 portrait; margin: 14mm 12mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 7.5pt; color: #6b7280; } }
+        @page wide { size: A4 landscape; }
+        body.wide { page: wide; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #1f2937; }
+        .header { border-bottom: 3px solid #22c55e; padding-bottom: 6px; margin-bottom: 10px; }
+        h1 { font-size: 15pt; margin: 0; color: #1f2433; }
+        .title { font-size: 12pt; font-weight: bold; margin-top: 3px; }
+        .muted { color: #6b7280; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: right; font-size: 8pt; background: #1f2433; color: #ffffff; padding: 4px; }
+        th.label { text-align: left; }
+        td { padding: 3px 4px; border-bottom: 1px solid #e5e7eb; }
+        td.num { text-align: right; white-space: nowrap; }
+        tr.section td { font-weight: bold; background: #f0fdf4; color: #166534; border-bottom: 1px solid #bbf7d0; padding-top: 6px; }
+        tr.total td { font-weight: bold; border-top: 1px solid #9ca3af; border-bottom: 2px solid #9ca3af; }
+        .summary { margin-top: 12px; width: 60%; }
+        .summary td { border-bottom: 1px solid #e5e7eb; }
+        .summary td.label { font-weight: bold; }
+        .footer { margin-top: 14px; font-size: 7.5pt; color: #6b7280; }
+    </style>
+</head>
+<body th:class="${wide} ? 'wide' : ''">
+<div class="header">
+    <h1 th:text="${r.schoolName}">School</h1>
+    <div class="title" th:text="${r.title}">Report</div>
+    <div class="muted"><span th:text="${period}">period</span> · <span th:text="${r.currency}">TZS</span></div>
+</div>
+<table>
+    <thead>
+    <tr>
+        <th class="label">Account</th>
+        <th th:each="c : ${r.columns}" th:text="${c.label}">Amount</th>
+    </tr>
+    </thead>
+    <tbody>
+    <th:block th:each="s : ${sections}">
+        <tr class="section"><td th:colspan="${r.columns.size() + 1}" th:text="${s.heading}">Section</td></tr>
+        <tr th:each="row : ${s.rows}">
+            <td th:text="${row.label}">label</td>
+            <td class="num" th:each="v : ${row['values']}" th:text="${v}">0.00</td>
+        </tr>
+        <tr class="total" th:if="${s.total != null}">
+            <td th:text="${s.total.label}">Total</td>
+            <td class="num" th:each="v : ${s.total['values']}" th:text="${v}">0.00</td>
+        </tr>
+    </th:block>
+    </tbody>
+</table>
+<table class="summary" th:if="${!summary.isEmpty()}">
+    <tr th:each="f : ${summary}">
+        <td class="label" th:text="${f.label}">label</td>
+        <td class="num" th:text="${f.value}">0.00</td>
+    </tr>
+</table>
+<div class="footer">Generated from posted journals. Amounts in brackets are negative.</div>
+</body>
+</html>

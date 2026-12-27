@@ -1,0 +1,57 @@
+# Integration tests: datasource and redis are provided by Testcontainers (@ServiceConnection).
+app:
+  # every test request comes from 127.0.0.1; RateLimitIntegrationTest lowers these in its own context
+  rate-limit:
+    user-per-minute: 1000000
+    anonymous-per-minute: 1000000
+    webhook-per-minute: 1000000
+    client-per-minute: 1000000
+  security:
+    jwt:
+      secret: test-only-secret-0123456789abcdef0123456789abcdef
+  storage:
+    provider: local
+    local:
+      root-directory: ${java.io.tmpdir}/sms-test-storage
+  scheduling:
+    enabled: false
+
+spring:
+  jpa:
+    properties:
+      hibernate:
+        session_factory:
+          statement_inspector: com.schoolmanagement.support.CountingStatementInspector
+  mail:
+    host: localhost
+    port: 2525
+
+logging:
+  level:
+    com.schoolmanagement: INFO
+
+management:
+  health:
+    mail:
+      enabled: false
+
+# identity: a Super Administrator for tests; fast OTP cooldown so tests can request codes repeatedly
+---
+app:
+  identity:
+    bootstrap:
+      super-admin-username: superadmin
+      super-admin-password: TestSuper2026
+    otp:
+      cooldown: 1ms
+  timetable:
+    solver-time-limit-seconds: 10
+  finance:
+    auto-invoicing: false
+    gateway:
+      provider: FAKE
+      webhook-secret: test-webhook-secret
+  communications:
+    sms:
+      provider: console
+      log-content: true

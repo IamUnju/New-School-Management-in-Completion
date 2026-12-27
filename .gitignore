@@ -1,0 +1,25 @@
+# Secrets
+.env
+*.env.local
+
+# Backend
+backend/target/
+backend/data/
+*.log
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Backups
+backups/
+
+# IDE / OS
+.idea/workspace.xml
+.idea/shelf/
+*.iml
+.vscode/
+.DS_Store
+
+# IDE (whole folder)
+.idea/

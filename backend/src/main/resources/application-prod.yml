@@ -1,0 +1,50 @@
+# Production: every secret comes from environment variables (see .env.example). No defaults for secrets.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      password: ${REDIS_PASSWORD}
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  storage:
+    provider: ${STORAGE_PROVIDER:minio}
+
+springdoc:
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+
+logging:
+  level:
+    root: INFO
+    com.schoolmanagement: INFO
+  # one JSON object per line (ECS): easy to ship to Loki / Elasticsearch, and rotated by Docker's json-file driver
+  structured:
+    format:
+      console: ecs
+
+server:
+  # responses compressed by nginx; requests above these sizes are refused before reaching a controller
+  max-http-request-header-size: 16KB
+  tomcat:
+    max-swallow-size: 25MB
+    connection-timeout: 20s
+
+management:
+  endpoint:
+    health:
+      # probes stay public, component details (database, redis, disk) do not
+      show-details: never
+  info:
+    env:
+      enabled: false

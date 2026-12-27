@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${title}">Report card</title>
+    <style>
+        @page { size: A4 portrait; margin: 14mm 13mm; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #1f2937; }
+        .card { page-break-after: always; }
+        .card.last { page-break-after: auto; }
+        .header { border-bottom: 2px solid #1e3a8a; padding-bottom: 6px; margin-bottom: 10px; }
+        h1 { font-size: 15pt; margin: 0; }
+        .title { font-size: 11.5pt; font-weight: bold; letter-spacing: 1px; margin-top: 4px; }
+        .muted { color: #6b7280; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { padding: 4px 4px; vertical-align: top; }
+        .details td.label { color: #6b7280; width: 22%; }
+        .lines { margin-top: 10px; }
+        .lines th { text-align: left; border-bottom: 1px solid #9ca3af; font-size: 8.5pt; background: #f3f4f6; }
+        .lines td { border-bottom: 1px solid #e5e7eb; }
+        .right { text-align: right; }
+        .center { text-align: center; }
+        .summary { margin-top: 12px; }
+        .summary td { border: 1px solid #d1d5db; text-align: center; width: 16%; }
+        .summary .big { font-size: 13pt; font-weight: bold; }
+        .comment { margin-top: 10px; border: 1px solid #e5e7eb; padding: 6px; min-height: 28px; }
+        .comment .label { font-size: 8pt; color: #6b7280; }
+        .key { margin-top: 12px; font-size: 7.5pt; color: #4b5563; }
+        .draft { margin-top: 6px; padding: 4px; border: 2px solid #b45309; color: #b45309; font-weight: bold; text-align: center; }
+        .signatures { margin-top: 22px; }
+        .signatures td { width: 50%; padding-top: 22px; border-top: 1px solid #9ca3af; font-size: 8pt; color: #6b7280; }
+    </style>
+</head>
+<body>
+<div th:each="c, it : ${cards}" th:class="${it.last} ? 'card last' : 'card'">
+    <div class="header">
+        <h1 th:text="${schoolName}">School</h1>
+        <div class="title">STUDENT REPORT / RIPOTI YA MWANAFUNZI</div>
+        <div class="muted"><span th:text="${c.examinationName}">Exam</span> · <span th:text="${c.termName}">Term</span></div>
+    </div>
+    <div class="draft" th:if="${c.status != 'PUBLISHED'}">PREVIEW — NOT YET PUBLISHED</div>
+    <table class="details">
+        <tr>
+            <td class="label">Student / Mwanafunzi</td><td><b th:text="${c.studentName}">name</b></td>
+            <td class="label">Admission no.</td><td th:text="${c.admissionNumber}">ADM</td>
+        </tr>
+        <tr>
+            <td class="label">Class / Darasa</td><td th:text="${c.className}">class</td>
+            <td class="label">Attendance / Mahudhurio</td>
+            <td><span th:text="${c.daysPresent}">0</span> present · <span th:text="${c.daysAbsent}">0</span> absent</td>
+        </tr>
+    </table>
+    <table class="lines">
+        <tr>
+            <th>Subject / Somo</th>
+            <th class="right" th:if="${c.gradingType == 'PERCENTAGE'}">%</th>
+            <th class="center">Grade</th>
+            <th class="center" th:if="${c.gradingType == 'PERCENTAGE'}">Points</th>
+            <th class="center" th:if="${c.classPosition != null}">Position</th>
+            <th>Remarks / Maoni</th>
+        </tr>
+        <tr th:each="s : ${c.subjectLines}">
+            <td th:text="${s.subjectName}">Subject</td>
+            <td class="right" th:if="${c.gradingType == 'PERCENTAGE'}" th:text="${s.percentage}">0</td>
+            <td class="center"><b th:text="${s.grade}">A</b></td>
+            <td class="center" th:if="${c.gradingType == 'PERCENTAGE'}" th:text="${s.points}">1</td>
+            <td class="center" th:if="${c.classPosition != null}" th:text="${s.position}">1</td>
+            <td><span th:text="${s.remarks}">remark</span><span th:if="${s.teacherComment != null}"> — </span><span th:text="${s.teacherComment}"></span></td>
+        </tr>
+    </table>
+    <table class="summary">
+        <tr>
+            <td th:if="${c.gradingType == 'PERCENTAGE'}"><div class="muted">Average</div><div class="big" th:text="${c.average}">0</div></td>
+            <td><div class="muted">Grade</div><div class="big" th:text="${c.grade}">A</div></td>
+            <td th:if="${c.totalPoints != null}"><div class="muted">Points</div><div class="big" th:text="${c.totalPoints}">0</div></td>
+            <td th:if="${c.division != null}"><div class="muted">Division</div><div class="big" th:text="${c.division}">I</div></td>
+            <td th:if="${c.classPosition != null}"><div class="muted">Class position</div>
+                <div class="big"><span th:text="${c.classPosition}">1</span> / <span th:text="${c.classSize}">40</span></div></td>
+            <td th:if="${c.gradeLevelPosition != null}"><div class="muted">Grade position</div>
+                <div class="big"><span th:text="${c.gradeLevelPosition}">1</span> / <span th:text="${c.gradeLevelSize}">80</span></div></td>
+        </tr>
+    </table>
+    <div class="comment" th:each="m : ${c.comments}" th:if="${m.type != 'SUBJECT_TEACHER'}">
+        <div class="label" th:text="${m.type == 'CLASS_TEACHER'} ? 'Class teacher / Mwalimu wa darasa' : 'Head teacher / Mkuu wa shule'">who</div>
+        <div th:text="${m.text}">comment</div>
+    </div>
+    <table class="signatures">
+        <tr><td>Class teacher signature</td><td>Head teacher signature &amp; stamp</td></tr>
+    </table>
+    <div class="key" th:if="${!c.gradingKey.isEmpty()}">
+        Grading key:
+        <span th:each="g, gi : ${c.gradingKey}">
+            <b th:text="${g.grade}">A</b><span th:if="${g.minimumPercentage != null}"> (<span th:text="${g.minimumPercentage}">0</span>–<span th:text="${g.maximumPercentage}">100</span>)</span><span th:if="${!gi.last}">; </span>
+        </span>
+    </div>
+</div>
+</body>
+</html>

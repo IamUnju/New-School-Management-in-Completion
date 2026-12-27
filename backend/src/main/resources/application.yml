@@ -1,0 +1,180 @@
+spring:
+  application:
+    name: school-management-api
+  profiles:
+    default: dev
+  threads:
+    virtual:
+      enabled: false
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/school_management}
+    username: ${DB_USERNAME:school}
+    password: ${DB_PASSWORD:school}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      connection-init-sql: "SET TIME ZONE 'Africa/Dar_es_Salaam'"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Africa/Dar_es_Salaam
+          batch_size: 50
+        # lazy collections and proxies load in batches of 50 ids (one query per batch, not one per row: avoids N+1)
+        default_batch_fetch_size: 50
+        order_inserts: true
+        order_updates: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    # a rolled-back release may start against a database that already has the newer release's migrations;
+    # migrations are therefore additive only (expand first, remove in a later release)
+    ignore-migration-patterns: "*:future"
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  cache:
+    type: redis
+    redis:
+      time-to-live: 10m
+      key-prefix: "sms:cache:"
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+  servlet:
+    multipart:
+      max-file-size: ${UPLOAD_MAX_FILE_SIZE:10MB}
+      max-request-size: ${UPLOAD_MAX_REQUEST_SIZE:20MB}
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: false
+      republish-outstanding-events-on-restart: true
+      completion-mode: update
+
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+
+management:
+  health:
+    mail:
+      enabled: ${MAIL_HEALTH_ENABLED:false}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+  info:
+    env:
+      enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui
+
+app:
+  finance:
+    # days after the term starts when an invoice is due, if its fees have no due date
+    invoice-due-days: ${FINANCE_INVOICE_DUE_DAYS:30}
+    # the daily job invoices the active term once it has started
+    auto-invoicing: ${FINANCE_AUTO_INVOICING:true}
+    gateway:
+      # FAKE (development: a push request is paid at once) or AGGREGATOR
+      provider: ${PAYMENT_GATEWAY_PROVIDER:FAKE}
+      webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
+      base-url: ${PAYMENT_GATEWAY_BASE_URL:}
+      api-key: ${PAYMENT_GATEWAY_API_KEY:}
+      vendor-id: ${PAYMENT_GATEWAY_VENDOR_ID:}
+  communications:
+    sms:
+      # console (writes to the log), beem or africastalking
+      provider: ${SMS_PROVIDER:console}
+      sender-id: ${SMS_SENDER_ID:SHULE}
+      # console provider: log the whole message (dev only; messages can contain sign-in codes)
+      log-content: ${SMS_LOG_CONTENT:false}
+      beem:
+        api-key: ${BEEM_API_KEY:}
+        secret-key: ${BEEM_SECRET_KEY:}
+        url: ${BEEM_URL:https://apisms.beem.africa/v1/send}
+      africastalking:
+        username: ${AFRICASTALKING_USERNAME:}
+        api-key: ${AFRICASTALKING_API_KEY:}
+        url: ${AFRICASTALKING_URL:https://api.africastalking.com/version1/messaging}
+    outbox:
+      batch-size: ${SMS_BATCH_SIZE:100}
+      max-attempts: ${SMS_MAX_ATTEMPTS:5}
+      poll-interval: ${SMS_POLL_INTERVAL:PT15S}
+  timetable:
+    # how long the timetable solver searches by default (seconds; a request may ask for 5–600)
+    solver-time-limit-seconds: ${TIMETABLE_SOLVER_SECONDS:60}
+  timezone: Africa/Dar_es_Salaam
+  default-currency: TZS
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER:school-management}
+      secret: ${JWT_SECRET}
+      access-token-ttl: ${JWT_ACCESS_TTL:15m}
+      refresh-token-ttl: ${JWT_REFRESH_TTL:30d}
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  identity:
+    otp:
+      ttl: 5m
+      length: 6
+      max-attempts: 5
+      max-requests: 3
+      request-window: 15m
+      cooldown: 60s
+      log-codes: false
+    login:
+      max-failures: 10
+      failure-window: 15m
+    bootstrap:
+      super-admin-username: ${BOOTSTRAP_SUPERADMIN_USERNAME:superadmin}
+      super-admin-password: ${BOOTSTRAP_SUPERADMIN_PASSWORD:}
+      super-admin-email: ${BOOTSTRAP_SUPERADMIN_EMAIL:}
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    local:
+      root-directory: ${STORAGE_LOCAL_ROOT:./data/storage}
+    minio:
+      endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+      access-key: ${MINIO_ACCESS_KEY:}
+      secret-key: ${MINIO_SECRET_KEY:}
+      bucket: ${MINIO_BUCKET:school-management}
+  metrics:
+    # Prometheus basic_auth for /actuator/prometheus (closed while the password is empty)
+    username: ${METRICS_USERNAME:prometheus}
+    password: ${METRICS_PASSWORD:}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    user-per-minute: ${RATE_LIMIT_USER_PER_MINUTE:300}
+    anonymous-per-minute: ${RATE_LIMIT_ANONYMOUS_PER_MINUTE:120}
+    webhook-per-minute: ${RATE_LIMIT_WEBHOOK_PER_MINUTE:600}
+    client-per-minute: ${RATE_LIMIT_CLIENT_PER_MINUTE:3000}
+  async:
+    core-pool-size: ${ASYNC_CORE_POOL:4}
+    max-pool-size: ${ASYNC_MAX_POOL:8}
+    queue-capacity: ${ASYNC_QUEUE_CAPACITY:200}
+  scheduling:
+    lock-environment: ${SHEDLOCK_ENV:default}
+    default-lock-at-most-for: PT10M

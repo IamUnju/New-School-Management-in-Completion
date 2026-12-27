@@ -1,0 +1,94 @@
+name: Deploy
+
+# Production deployment to one Ubuntu server over SSH.
+#  - automatically after CI succeeded on main (CI has then pushed the api/web images tagged with the commit SHA)
+#  - or by hand (Actions → Deploy → Run workflow) with any image tag, e.g. to roll back to an earlier commit
+#
+# Repository → Settings → Environments → "production" holds the secrets below; add required reviewers there to make
+# every production deployment wait for an approval.
+#   DEPLOY_HOST         server name or IP
+#   DEPLOY_USER         SSH user (member of the docker group)
+#   DEPLOY_SSH_KEY      private key of that user (ed25519), the public key is in ~/.ssh/authorized_keys
+#   DEPLOY_KNOWN_HOSTS  output of: ssh-keyscan -t ed25519 <host>
+#   DEPLOY_PATH         directory on the server, e.g. /opt/school-management (holds .env)
+#   GHCR_USERNAME / GHCR_TOKEN  a user and a token with read:packages, if the images are private
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to deploy (commit SHA or "latest")
+        required: true
+        default: latest
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to production
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.workflow_run.head_sha }}
+      # secrets cannot be used in a step condition directly
+      PRIVATE_IMAGES: ${{ secrets.GHCR_TOKEN != '' }}
+    steps:
+      - name: Check out the deployed revision's deployment files
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Copy compose file, nginx and scripts
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          rsync -az --delete-after -e "ssh -i ~/.ssh/deploy_key" \
+            --relative docker-compose.prod.yml infrastructure/nginx infrastructure/deploy infrastructure/backup \
+            "$USER@$HOST:$DEPLOY_PATH/"
+
+      - name: Log the server in to the image registry
+        if: env.PRIVATE_IMAGES == 'true'
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key "$USER@$HOST" "docker login ghcr.io -u '$GHCR_USERNAME' --password-stdin"
+
+      - name: Deploy ${{ env.TAG }}
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$USER@$HOST" "cd '$DEPLOY_PATH' && infrastructure/deploy/deploy.sh '$TAG'"
+
+      - name: Clean up the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${title}">Timetable</title>
+    <style>
+        @page { size: A4 landscape; margin: 12mm; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #1f2937; }
+        h1 { font-size: 15pt; margin: 0; }
+        .meta { color: #6b7280; margin: 2px 0 10px 0; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th, td { border: 1px solid #9ca3af; padding: 4px; vertical-align: top; }
+        th { background: #e5e7eb; text-align: left; }
+        td.period { width: 70pt; background: #f9fafb; }
+        tr.break td { background: #f3f4f6; color: #6b7280; text-align: center; }
+        .time { color: #6b7280; font-size: 8pt; }
+        .lesson { margin-bottom: 2px; }
+    </style>
+</head>
+<body>
+<p th:text="${schoolName}" class="meta">School</p>
+<h1 th:text="${title}">Timetable</h1>
+<p class="meta" th:text="${version}">Version</p>
+<table>
+    <thead>
+    <tr>
+        <th class="period">Period</th>
+        <th th:each="day : ${days}" th:text="${day}">Monday</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="row : ${rows}" th:class="${row.breakPeriod} ? 'break' : ''">
+        <td class="period"><div th:text="${row.name}">Period 1</div><div class="time" th:text="${row.time}">07:30</div></td>
+        <td th:each="cell : ${row.cells}">
+            <div class="lesson" th:each="text : ${cell}" th:text="${text}">Mathematics</div>
+        </td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

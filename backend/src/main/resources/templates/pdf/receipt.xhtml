@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${r.receiptNumber}">Receipt</title>
+    <style>
+        @page { size: A5 portrait; margin: 14mm 12mm; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #1f2937; }
+        h1 { font-size: 15pt; margin: 0; }
+        .muted { color: #6b7280; }
+        .header { border-bottom: 2px solid #1e3a8a; padding-bottom: 6px; margin-bottom: 10px; }
+        .title { font-size: 12pt; font-weight: bold; letter-spacing: 1px; margin-top: 6px; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { padding: 4px 3px; vertical-align: top; }
+        .details td.label { color: #6b7280; width: 38%; }
+        .lines th { text-align: left; border-bottom: 1px solid #9ca3af; font-size: 9pt; }
+        .lines td { border-bottom: 1px solid #e5e7eb; }
+        .right { text-align: right; }
+        .total { font-size: 13pt; font-weight: bold; }
+        .stamp { margin-top: 10px; padding: 6px; border: 2px solid #b91c1c; color: #b91c1c; font-weight: bold; text-align: center; }
+        .footer { margin-top: 18px; font-size: 8pt; color: #6b7280; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1 th:text="${r.schoolName}">School</h1>
+    <div class="title">PAYMENT RECEIPT / RISITI YA MALIPO</div>
+    <div class="muted"><span th:text="${r.receiptNumber}">RCT</span> · <span th:text="${issuedAt}">date</span></div>
+</div>
+<table class="details">
+    <tr><td class="label">Student / Mwanafunzi</td><td><b th:text="${r.studentName}">name</b></td></tr>
+    <tr><td class="label">Admission no.</td><td th:text="${r.admissionNumber}">ADM</td></tr>
+    <tr th:if="${r.className != null}"><td class="label">Class / Darasa</td><td th:text="${r.className}">class</td></tr>
+    <tr th:if="${r.controlNumber != null}"><td class="label">Control number</td><td th:text="${r.controlNumber}">ctl</td></tr>
+    <tr><td class="label">Method / Njia</td><td th:text="${r.methodName}">method</td></tr>
+    <tr><td class="label">Reference</td><td th:text="${r.reference}">ref</td></tr>
+    <tr th:if="${r.payerName != null}"><td class="label">Paid by / Amelipa</td><td th:text="${r.payerName}">payer</td></tr>
+    <tr><td class="label">Amount / Kiasi</td><td class="total"><span th:text="${r.currencyCode}">TZS</span> <span th:text="${amount}">0</span></td></tr>
+</table>
+<table class="lines" style="margin-top: 10px;">
+    <tr><th>Invoice</th><th>For</th><th class="right">Amount</th></tr>
+    <tr th:each="line : ${lines}">
+        <td th:text="${line.invoice}">INV</td><td th:text="${line.description}">Fees</td><td class="right" th:text="${line.amount}">0</td>
+    </tr>
+    <tr th:if="${lines.isEmpty()}"><td colspan="3" class="muted">Held as credit for the next invoice.</td></tr>
+</table>
+<table class="details" style="margin-top: 8px;">
+    <tr th:if="${r.credit.signum() > 0}"><td class="label">Credit kept</td><td class="right"><span th:text="${r.currencyCode}">TZS</span> <span th:text="${credit}">0</span></td></tr>
+    <tr><td class="label">Balance now / Salio</td><td class="right"><span th:text="${r.currencyCode}">TZS</span> <span th:text="${balance}">0</span></td></tr>
+</table>
+<div class="stamp" th:if="${reversed}">REVERSED — THIS RECEIPT IS NOT VALID</div>
+<div class="footer">
+    <span th:if="${r.receivedBy != null}">Received by <span th:text="${r.receivedBy}">clerk</span>. </span>
+    <span th:if="${r.receivedBy == null}">Received automatically from the payment network. </span>
+    Keep this receipt for your records.
+</div>
+</body>
+</html>
