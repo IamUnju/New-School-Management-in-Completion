@@ -10,6 +10,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,10 +83,12 @@ class HrRecordsIntegrationTest {
     void attendanceRegisterAndSummary() {
         String a = api.createTeacher(admin, "Asha", "Juma", null);
         String b = api.createTeacher(admin, "Baraka", "Mollel", null);
-        String day = LocalDate.now().minusDays(1).toString();
+        // the server judges "today" in Africa/Dar_es_Salaam, so the test must use the same zone
+        LocalDate today = LocalDate.now(ZoneId.of("Africa/Dar_es_Salaam"));
+        String day = today.minusDays(1).toString();
         JsonNode register = api.get("/api/v1/hr/attendance?date=" + day, hrOfficer).expect(200).data();
         assertThat(register.path("rows").size()).isGreaterThanOrEqualTo(2);
-        api.put("/api/v1/hr/attendance", Map.of("date", LocalDate.now().plusDays(1).toString(), "entries",
+        api.put("/api/v1/hr/attendance", Map.of("date", today.plusDays(1).toString(), "entries",
                 List.of(Map.of("employeeId", a, "status", "PRESENT"))), hrOfficer).expect(422);
         JsonNode saved = api.put("/api/v1/hr/attendance", Map.of("date", day, "entries", List.of(
                 Map.of("employeeId", a, "status", "PRESENT", "checkIn", "07:30", "checkOut", "15:30"),

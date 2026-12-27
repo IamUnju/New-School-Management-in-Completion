@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -33,14 +34,17 @@ public class LedgerSetupUseCase {
     private final ExpenseCategoryRepository expenseCategories;
     private final ChartOfAccountsSetup chart;
     private final LedgerReader ledger;
+    private final Clock clock;
 
     public LedgerSetupUseCase(AccountRepository accounts, IncomeCategoryRepository incomeCategories,
-                              ExpenseCategoryRepository expenseCategories, ChartOfAccountsSetup chart, LedgerReader ledger) {
+                              ExpenseCategoryRepository expenseCategories, ChartOfAccountsSetup chart, LedgerReader ledger,
+                              Clock clock) {
         this.accounts = accounts;
         this.incomeCategories = incomeCategories;
         this.expenseCategories = expenseCategories;
         this.chart = chart;
         this.ledger = ledger;
+        this.clock = clock;
     }
 
     @Transactional
@@ -52,7 +56,7 @@ public class LedgerSetupUseCase {
     /** Accounts with their balance (normal direction) up to today. */
     @Transactional(readOnly = true)
     public List<AccountingResponses.Account> accounts() {
-        Map<UUID, LedgerReader.AccountTotal> totals = ledger.accountTotals(null, LocalDate.now()).stream()
+        Map<UUID, LedgerReader.AccountTotal> totals = ledger.accountTotals(null, LocalDate.now(clock)).stream()
                 .collect(Collectors.toMap(LedgerReader.AccountTotal::accountId, Function.identity()));
         return accounts.findAllOrdered().stream().map(a -> toResponse(a, totals.get(a.getId()))).toList();
     }

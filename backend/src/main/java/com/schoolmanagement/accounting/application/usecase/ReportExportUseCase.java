@@ -16,6 +16,7 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -34,9 +35,11 @@ public class ReportExportUseCase {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final HtmlPdfRenderer pdf;
+    private final Clock clock;
 
-    public ReportExportUseCase(HtmlPdfRenderer pdf) {
+    public ReportExportUseCase(HtmlPdfRenderer pdf, Clock clock) {
         this.pdf = pdf;
+        this.clock = clock;
     }
 
     public Document pdf(FinancialReport report) {
@@ -162,8 +165,8 @@ public class ReportExportUseCase {
         return DATE.format(report.from()) + " – " + DATE.format(report.to());
     }
 
-    private static String filename(FinancialReport report, String extension) {
-        LocalDate to = report.to() == null ? LocalDate.now() : report.to();
+    private String filename(FinancialReport report, String extension) {
+        LocalDate to = report.to() == null ? LocalDate.now(clock) : report.to();
         return report.code().toLowerCase().replace('_', '-') + "-" + to + "." + extension;
     }
 }

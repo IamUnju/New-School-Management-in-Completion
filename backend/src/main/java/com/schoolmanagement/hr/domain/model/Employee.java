@@ -3,6 +3,7 @@ package com.schoolmanagement.hr.domain.model;
 import com.schoolmanagement.shared.domain.AuditedEntity;
 import com.schoolmanagement.shared.domain.BusinessRuleViolationException;
 import com.schoolmanagement.shared.domain.PhoneNumbers;
+import com.schoolmanagement.shared.domain.SchoolTime;
 import com.schoolmanagement.shared.domain.TenantOwnedEntity;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CascadeType;
@@ -124,7 +125,7 @@ public class Employee extends TenantOwnedEntity {
             throw new BusinessRuleViolationException("GENDER", "Gender must be MALE or FEMALE.");
         }
         this.gender = blank(d.gender());
-        if (d.dateOfBirth() != null && d.dateOfBirth().isAfter(LocalDate.now().minusYears(15))) {
+        if (d.dateOfBirth() != null && d.dateOfBirth().isAfter(SchoolTime.today().minusYears(15))) {
             throw new BusinessRuleViolationException("DATE_OF_BIRTH", "An employee must be at least 15 years old.");
         }
         this.dateOfBirth = d.dateOfBirth();

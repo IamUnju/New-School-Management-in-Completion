@@ -81,16 +81,17 @@ class AccountingRulesTest {
     @Test
     void expensesFollowTheirRequest() {
         UUID requester = UUID.randomUUID();
+        LocalDate today = com.schoolmanagement.shared.domain.SchoolTime.today();
         ExpenseRequest request = new ExpenseRequest(requester, new BigDecimal("100000"), "Chalk", null, null, OffsetDateTime.now());
-        assertThatThrownBy(() -> new ExpenseRecord(request, UUID.randomUUID(), new BigDecimal("100000"), LocalDate.now(), null, null,
+        assertThatThrownBy(() -> new ExpenseRecord(request, UUID.randomUUID(), new BigDecimal("100000"), today, null, null,
                 requester, OffsetDateTime.now())).hasMessageContaining("approved");
         assertThatThrownBy(() -> request.cancel(UUID.randomUUID(), OffsetDateTime.now())).isInstanceOf(BusinessRuleViolationException.class);
         request.approve(UUID.randomUUID(), "ok", OffsetDateTime.now());
         assertThat(request.getStatus()).isEqualTo(ExpenseRequestStatus.APPROVED);
         assertThatThrownBy(() -> request.reject(UUID.randomUUID(), "no", OffsetDateTime.now())).isInstanceOf(BusinessRuleViolationException.class);
-        assertThatThrownBy(() -> new ExpenseRecord(request, UUID.randomUUID(), new BigDecimal("100000.01"), LocalDate.now(), null,
+        assertThatThrownBy(() -> new ExpenseRecord(request, UUID.randomUUID(), new BigDecimal("100000.01"), today, null,
                 null, requester, OffsetDateTime.now())).hasMessageContaining("more than the approved");
-        ExpenseRecord bill = new ExpenseRecord(request, UUID.randomUUID(), new BigDecimal("90000"), LocalDate.now(), null, "Shop",
+        ExpenseRecord bill = new ExpenseRecord(request, UUID.randomUUID(), new BigDecimal("90000"), today, null, "Shop",
                 requester, OffsetDateTime.now());
         assertThat(bill.getAmount()).isEqualByComparingTo("90000");
     }

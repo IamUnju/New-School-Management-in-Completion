@@ -42,7 +42,8 @@ class StudentRulesTest {
     @Test
     void birthDateCannotBeInTheFuture() {
         assertThatThrownBy(() -> new Student("X1", new Student.PersonalDetails("A", null, "B", null,
-                LocalDate.now().plusDays(2), null), null)).isInstanceOf(BusinessRuleViolationException.class);
+                com.schoolmanagement.shared.domain.SchoolTime.today().plusDays(2), null), null))
+                .isInstanceOf(BusinessRuleViolationException.class);
     }
 
     @Test

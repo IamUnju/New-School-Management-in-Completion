@@ -2,6 +2,7 @@ package com.schoolmanagement.students.domain.model;
 
 import com.schoolmanagement.shared.domain.AuditedEntity;
 import com.schoolmanagement.shared.domain.BusinessRuleViolationException;
+import com.schoolmanagement.shared.domain.SchoolTime;
 import com.schoolmanagement.shared.domain.TenantOwnedEntity;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CascadeType;
@@ -108,7 +109,7 @@ public class Student extends TenantOwnedEntity {
         this.lastName = requireName(details.lastName(), "Last name");
         this.middleName = blankToNull(details.middleName());
         this.gender = details.gender();
-        if (details.dateOfBirth() != null && details.dateOfBirth().isAfter(LocalDate.now())) {
+        if (details.dateOfBirth() != null && details.dateOfBirth().isAfter(SchoolTime.today())) {
             throw new BusinessRuleViolationException("DATE_OF_BIRTH", "Date of birth cannot be in the future.");
         }
         this.dateOfBirth = details.dateOfBirth();

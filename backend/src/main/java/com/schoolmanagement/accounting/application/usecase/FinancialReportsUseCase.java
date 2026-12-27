@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -66,20 +67,23 @@ public class FinancialReportsUseCase {
     private final ExpensePaymentRepository expensePayments;
     private final ExpenseCategoryRepository expenseCategories;
     private final CoreApi core;
+    private final Clock clock;
 
     public FinancialReportsUseCase(LedgerReader ledger, BudgetsUseCase budgets, ExpenseRecordRepository expenses,
-                                   ExpensePaymentRepository expensePayments, ExpenseCategoryRepository expenseCategories, CoreApi core) {
+                                   ExpensePaymentRepository expensePayments, ExpenseCategoryRepository expenseCategories, CoreApi core,
+                                   Clock clock) {
         this.ledger = ledger;
         this.budgets = budgets;
         this.expenses = expenses;
         this.expensePayments = expensePayments;
         this.expenseCategories = expenseCategories;
         this.core = core;
+        this.clock = clock;
     }
 
     /** Dispatches by report code. {@code from} may be null for point-in-time reports; {@code budgetId} for budget vs actual. */
     public FinancialReport report(String code, LocalDate from, LocalDate to, UUID budgetId) {
-        LocalDate end = to == null ? LocalDate.now() : to;
+        LocalDate end = to == null ? LocalDate.now(clock) : to;
         LocalDate start = from == null ? end.withDayOfYear(1) : from;
         if (start.isAfter(end)) {
             throw new BusinessRuleViolationException("REPORT_DATES", "The start date is after the end date.");

@@ -9,6 +9,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # The school's business time zone (Tanzania, UTC+3). CI runners default to UTC.
+  TZ: Africa/Dar_es_Salaam
+
 jobs:
   backend:
     name: Backend (build + tests with Testcontainers)

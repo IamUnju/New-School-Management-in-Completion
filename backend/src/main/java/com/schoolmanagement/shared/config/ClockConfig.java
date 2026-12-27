@@ -1,5 +1,6 @@
 package com.schoolmanagement.shared.config;
 
+import com.schoolmanagement.shared.domain.SchoolTime;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -10,7 +11,7 @@ import java.time.ZoneId;
 @Configuration(proxyBeanMethods = false)
 public class ClockConfig {
 
-    public static final ZoneId SCHOOL_ZONE = ZoneId.of("Africa/Dar_es_Salaam");
+    public static final ZoneId SCHOOL_ZONE = SchoolTime.ZONE;
 
     @Bean
     Clock clock() {

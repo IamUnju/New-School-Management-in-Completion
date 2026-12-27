@@ -73,7 +73,8 @@ class ComponentRatesTest {
         assertThatThrownBy(() -> run.approve(head, OffsetDateTime.now())).hasMessageContaining("calculated");
         run.calculated(clerk, OffsetDateTime.now());
         assertThatThrownBy(() -> run.approve(clerk, OffsetDateTime.now())).hasMessageContaining("cannot approve");
-        assertThatThrownBy(() -> run.paid(head, LocalDate.now(), "x", OffsetDateTime.now())).hasMessageContaining("approved");
+        assertThatThrownBy(() -> run.paid(head, com.schoolmanagement.shared.domain.SchoolTime.today(), "x", OffsetDateTime.now()))
+                .hasMessageContaining("approved");
         run.approve(head, OffsetDateTime.now());
         assertThatThrownBy(() -> run.calculated(clerk, OffsetDateTime.now())).hasMessageContaining("recalculated");
         assertThatThrownBy(() -> run.cancel("x")).isInstanceOf(BusinessRuleViolationException.class);

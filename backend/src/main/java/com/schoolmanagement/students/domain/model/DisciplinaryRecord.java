@@ -4,6 +4,7 @@ import com.schoolmanagement.shared.domain.AuditedEntity;
 import com.schoolmanagement.shared.domain.BaseEntity;
 import com.schoolmanagement.shared.domain.BusinessRuleViolationException;
 import com.schoolmanagement.shared.domain.SchoolScoped;
+import com.schoolmanagement.shared.domain.SchoolTime;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -46,7 +47,7 @@ public class DisciplinaryRecord extends BaseEntity implements SchoolScoped {
     }
 
     public void update(LocalDate newDate, String newDescription, String newAction) {
-        if (newDate == null || newDate.isAfter(LocalDate.now().plusDays(1))) {
+        if (newDate == null || newDate.isAfter(SchoolTime.today().plusDays(1))) {
             throw new BusinessRuleViolationException("INCIDENT_DATE", "The incident date cannot be in the future.");
         }
         if (newDescription == null || newDescription.isBlank()) {
